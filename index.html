@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Chasing Sunsets — Yankee Lady Run</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap');
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  :root {
+    --red:#e8192c; --dark:#060e14; --navy:#0a1828; --white:#ffffff;
+    --font-display:'Bebas Neue',sans-serif; --font-body:'Barlow Condensed',sans-serif;
+  }
+  html,body { width:100%; height:100%; background:var(--dark); overflow:hidden; font-family:var(--font-body); color:var(--white); }
+  #app { width:100vw; height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative; }
+  .screen { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; opacity:0; pointer-events:none; transition:opacity 0.3s; }
+  .screen.active { opacity:1; pointer-events:all; }
+  #start-screen { background:linear-gradient(180deg,#060e14 0%,#0a1828 40%,#0d2d4a 100%); }
+  .cs-logo-area { text-align:center; margin-bottom:28px; }
+  .sunburst { width:64px; height:64px; margin:0 auto 10px; }
+  .sunburst svg { width:100%; height:100%; }
+  .brand-name { font-family:var(--font-display); font-size:26px; letter-spacing:0.08em; color:var(--white); line-height:1; }
+  .brand-sub { font-family:var(--font-body); font-size:11px; letter-spacing:0.22em; color:rgba(255,255,255,0.4); text-transform:uppercase; margin-top:2px; }
+  .game-title { font-family:var(--font-display); font-size:52px; letter-spacing:0.06em; color:var(--white); text-align:center; line-height:0.95; margin-bottom:6px; }
+  .game-title span { color:var(--red); }
+  .game-subtitle { font-size:12px; letter-spacing:0.18em; color:rgba(255,255,255,0.4); text-transform:uppercase; text-align:center; margin-bottom:28px; }
+  .prize-banner { background:linear-gradient(135deg,rgba(232,25,44,0.15),rgba(232,25,44,0.05)); border:1px solid rgba(232,25,44,0.4); border-radius:10px; padding:14px 20px; text-align:center; margin-bottom:28px; width:100%; max-width:300px; }
+  .prize-label { font-size:10px; letter-spacing:0.2em; color:var(--red); text-transform:uppercase; margin-bottom:4px; }
+  .prize-text { font-family:var(--font-display); font-size:20px; letter-spacing:0.06em; color:var(--white); }
+  .prize-detail { font-size:11px; color:rgba(255,255,255,0.35); letter-spacing:0.1em; margin-top:2px; }
+  .btn-primary { font-family:var(--font-display); font-size:22px; letter-spacing:0.12em; color:var(--white); background:var(--red); border:none; border-radius:8px; padding:14px 48px; cursor:pointer; width:100%; max-width:280px; transition:background 0.15s,transform 0.1s; }
+  .btn-primary:active { transform:scale(0.97); background:#c01525; }
+  .btn-secondary { font-family:var(--font-body); font-size:13px; letter-spacing:0.15em; color:rgba(255,255,255,0.45); background:transparent; border:0.5px solid rgba(255,255,255,0.15); border-radius:6px; padding:10px 32px; cursor:pointer; margin-top:12px; }
+  .btn-secondary:active { color:var(--white); }
+  .how-to { font-size:12px; letter-spacing:0.08em; color:rgba(255,255,255,0.25); text-align:center; margin-top:18px; line-height:1.7; }
+  #game-screen { padding:0; }
+  #gameCanvas { width:100%; height:100%; display:block; touch-action:none; }
+  .game-hud { position:absolute; top:0; left:0; right:0; padding:16px 20px 0; display:flex; justify-content:space-between; align-items:flex-start; pointer-events:none; z-index:10; }
+  .hud-score { font-family:var(--font-display); font-size:38px; letter-spacing:0.04em; color:var(--white); text-shadow:0 2px 12px rgba(0,0,0,0.9); line-height:1; }
+  .hud-label { font-size:10px; letter-spacing:0.18em; color:rgba(255,255,255,0.4); text-transform:uppercase; }
+  .hud-logo { font-family:var(--font-display); font-size:16px; color:rgba(255,255,255,0.55); letter-spacing:0.06em; text-shadow:0 2px 8px rgba(0,0,0,0.9); text-align:right; }
+  .hud-logo span { color:var(--red); }
+  #gameover-screen { background:linear-gradient(180deg,rgba(6,14,20,0.97) 0%,rgba(10,24,40,0.99) 100%); }
+  .go-title { font-family:var(--font-display); font-size:56px; letter-spacing:0.06em; color:var(--red); text-align:center; line-height:0.9; margin-bottom:4px; }
+  .go-sub { font-size:12px; letter-spacing:0.2em; color:rgba(255,255,255,0.3); text-transform:uppercase; text-align:center; margin-bottom:24px; }
+  .score-display { text-align:center; margin-bottom:24px; }
+  .score-num { font-family:var(--font-display); font-size:72px; letter-spacing:0.02em; color:var(--white); line-height:1; }
+  .score-lbl { font-size:11px; letter-spacing:0.2em; color:rgba(255,255,255,0.3); text-transform:uppercase; }
+  .name-entry { width:100%; max-width:300px; margin-bottom:16px; }
+  .name-entry label { display:block; font-size:11px; letter-spacing:0.18em; color:rgba(255,255,255,0.4); text-transform:uppercase; margin-bottom:8px; }
+  .name-entry input { width:100%; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.15); border-radius:6px; padding:12px 16px; font-family:var(--font-body); font-size:16px; letter-spacing:0.08em; color:var(--white); outline:none; transition:border-color 0.2s; }
+  .name-entry input:focus { border-color:var(--red); }
+  .name-entry input::placeholder { color:rgba(255,255,255,0.2); }
+  #leaderboard-screen { background:linear-gradient(180deg,#060e14 0%,#0a1828 60%,#060e14 100%); justify-content:flex-start; padding-top:0; overflow-y:auto; }
+  .lb-header { width:100%; background:linear-gradient(180deg,#060e14,transparent); padding:28px 24px 16px; position:sticky; top:0; text-align:center; z-index:5; }
+  .lb-title { font-family:var(--font-display); font-size:36px; letter-spacing:0.08em; color:var(--white); line-height:1; }
+  .lb-title span { color:var(--red); }
+  .lb-sub { font-size:11px; letter-spacing:0.18em; color:rgba(255,255,255,0.3); text-transform:uppercase; margin-top:2px; }
+  .lb-list { width:100%; max-width:400px; padding:8px 24px 24px; }
+  .lb-row { display:flex; align-items:center; gap:14px; padding:12px 0; border-bottom:0.5px solid rgba(255,255,255,0.06); }
+  .lb-rank { font-family:var(--font-display); font-size:24px; letter-spacing:0.04em; min-width:32px; text-align:center; }
+  .lb-rank.gold{color:#f5c842;} .lb-rank.silver{color:#b8c4cc;} .lb-rank.bronze{color:#c9845a;} .lb-rank.other{color:rgba(255,255,255,0.3);}
+  .lb-info { flex:1; }
+  .lb-name { font-size:15px; font-weight:500; letter-spacing:0.08em; color:var(--white); text-transform:uppercase; }
+  .lb-name.winner { color:#f5c842; }
+  .lb-badge { font-size:9px; letter-spacing:0.15em; color:var(--red); text-transform:uppercase; margin-top:1px; }
+  .lb-score { font-family:var(--font-display); font-size:22px; letter-spacing:0.04em; color:var(--white); }
+  .lb-empty { text-align:center; padding:40px 0; font-size:13px; letter-spacing:0.12em; color:rgba(255,255,255,0.2); text-transform:uppercase; }
+  .lb-actions { padding:0 24px 32px; width:100%; max-width:400px; display:flex; flex-direction:column; gap:10px; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div id="start-screen" class="screen active">
+    <div class="cs-logo-area">
+      <div class="sunburst">
+        <svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <line x1="40" y1="38" x2="40" y2="8" stroke="white" stroke-width="3" stroke-linecap="round"/>
+          <line x1="40" y1="38" x2="56" y2="11" stroke="white" stroke-width="3" stroke-linecap="round"/>
+          <line x1="40" y1="38" x2="67" y2="24" stroke="white" stroke-width="3" stroke-linecap="round"/>
+          <line x1="40" y1="38" x2="70" y2="40" stroke="white" stroke-width="3" stroke-linecap="round"/>
+          <line x1="40" y1="38" x2="24" y2="11" stroke="white" stroke-width="3" stroke-linecap="round"/>
+          <line x1="40" y1="38" x2="13" y2="24" stroke="white" stroke-width="3" stroke-linecap="round"/>
+          <line x1="40" y1="38" x2="10" y2="40" stroke="white" stroke-width="3" stroke-linecap="round"/>
+          <line x1="10" y1="42" x2="70" y2="42" stroke="white" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="brand-name">CHASING SUNSETS</div>
+      <div class="brand-sub">Toronto's Most Iconic Nights</div>
+    </div>
+    <div class="game-title">YANKEE<br><span>LADY</span> RUN</div>
+    <div class="game-subtitle">Dodge the harbour · Claim your ticket</div>
+    <div class="prize-banner">
+      <div class="prize-label">🏆 Prize</div>
+      <div class="prize-text">TOP 2 WIN FREE TICKETS</div>
+      <div class="prize-detail">Canada Day Yacht Party · July 1st</div>
+    </div>
+    <button class="btn-primary" onclick="startGame()">PLAY NOW</button>
+    <button class="btn-secondary" onclick="showLeaderboard()">VIEW LEADERBOARD</button>
+    <div class="how-to">TAP & HOLD to rise · RELEASE to drop<br>Avoid waves, boats, debris & birds</div>
+  </div>
+
+  <div id="game-screen" class="screen">
+    <div class="game-hud">
+      <div><div class="hud-label">Score</div><div class="hud-score" id="hud-score">0</div></div>
+      <div><div class="hud-logo">CHASING<br><span>SUNSETS</span></div></div>
+    </div>
+    <canvas id="gameCanvas"></canvas>
+  </div>
+
+  <div id="gameover-screen" class="screen">
+    <div class="go-title">GAME<br>OVER</div>
+    <div class="go-sub">You hit an obstacle</div>
+    <div class="score-display">
+      <div class="score-num" id="final-score">0</div>
+      <div class="score-lbl">Points Scored</div>
+    </div>
+    <div class="name-entry">
+      <label>Enter your name for the leaderboard</label>
+      <input type="text" id="player-name" placeholder="Your name..." maxlength="20" autocomplete="off"/>
+    </div>
+    <button class="btn-primary" onclick="submitScore()">SUBMIT SCORE</button>
+    <button class="btn-secondary" onclick="startGame()">PLAY AGAIN</button>
+  </div>
+
+  <div id="leaderboard-screen" class="screen">
+    <div class="lb-header">
+      <div class="lb-title">LEADER<span>BOARD</span></div>
+      <div class="lb-sub">Top 2 win free tickets · Canada Day · July 1st</div>
+    </div>
+    <div class="lb-list" id="lb-list"></div>
+    <div class="lb-actions">
+      <button class="btn-primary" onclick="startGame()">PLAY NOW</button>
+      <button class="btn-secondary" onclick="showScreen('start-screen')">BACK</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let score = 0, gameRunning = false, pressing = false, animId = null;
+const LB_KEY = 'cs_leaderboard_v2';
+
+async function getLeaderboard() {
+  try { const r = await window.storage.get(LB_KEY, true); return r ? JSON.parse(r.value) : []; } catch { return []; }
+}
+async function saveLeaderboard(data) {
+  try { await window.storage.set(LB_KEY, JSON.stringify(data), true); } catch(e) {}
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function showLeaderboard() { renderLeaderboard(); showScreen('leaderboard-screen'); }
+
+async function renderLeaderboard() {
+  const lb = await getLeaderboard();
+  const el = document.getElementById('lb-list');
+  if (!lb.length) { el.innerHTML = '<div class="lb-empty">No scores yet — be the first!</div>'; return; }
+  const sorted = lb.sort((a,b) => b.score - a.score).slice(0,15);
+  el.innerHTML = sorted.map((e,i) => {
+    const rc = i===0?'gold':i===1?'silver':i===2?'bronze':'other';
+    const win = i<2;
+    const badge = i===0?'🏆 FREE TICKET WINNER':i===1?'🎟 FREE TICKET WINNER':'';
+    return `<div class="lb-row"><div class="lb-rank ${rc}">${i+1}</div><div class="lb-info"><div class="lb-name ${win?'winner':''}">${e.name}</div>${badge?`<div class="lb-badge">${badge}</div>`:''}</div><div class="lb-score">${e.score.toLocaleString()}</div></div>`;
+  }).join('');
+}
+
+async function submitScore() {
+  const name = document.getElementById('player-name').value.trim();
+  if (!name) { alert('Please enter your name!'); return; }
+  const lb = await getLeaderboard();
+  lb.push({ name, score, date: new Date().toISOString() });
+  await saveLeaderboard(lb);
+  showLeaderboard();
+}
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let boat, obstacles, frameCount, speed, lastObstacle;
+
+function initGame() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  boat = { x: canvas.width*0.16, y: canvas.height*0.58, w: 100, h: 42, vy: 0, gravity: 0.42, lift: -8.0 };
+  obstacles = []; frameCount = 0; score = 0; speed = 3.2; lastObstacle = 0; pressing = false;
+  document.getElementById('hud-score').textContent = '0';
+}
+
+// Obstacle types — now includes sky zone (seagulls/birds) for upper area
+const OBS_TYPES = [
+  { label:'wave',   zone:'water', color:'#1e6fa8', w:60, hRange:[22,42] },
+  { label:'debris', zone:'water', color:'#8b6914', w:30, hRange:[24,38] },
+  { label:'tanker', zone:'water', color:'#7a8a96', w:80, hRange:[38,56] },
+  { label:'buoy',   zone:'water', color:'#e8192c', w:24, hRange:[28,44] },
+  { label:'bird',   zone:'sky',   color:'#ccddee', w:36, hRange:[14,22] },
+  { label:'bird',   zone:'sky',   color:'#ccddee', w:28, hRange:[12,20] },
+];
+
+function spawnObstacle() {
+  // Occasionally force a sky obstacle so top-hugging is dangerous
+  const forceSky = Math.random() < 0.28;
+  const pool = forceSky ? OBS_TYPES.filter(t=>t.zone==='sky') : OBS_TYPES.filter(t=>t.zone==='water');
+  const t = pool[Math.floor(Math.random()*pool.length)];
+  const h = t.hRange[0] + Math.random()*(t.hRange[1]-t.hRange[0]);
+
+  let y;
+  if (t.zone === 'sky') {
+    // Sky zone: from top edge down to just above waterline
+    const skyTop = canvas.height * 0.04;
+    const skyBot = canvas.height * 0.36;
+    y = skyTop + Math.random()*(skyBot - skyTop - h);
+  } else {
+    const waterTop = canvas.height * 0.44;
+    const waterBot = canvas.height * 0.86;
+    y = waterTop + Math.random()*(waterBot - waterTop - h);
+  }
+
+  obstacles.push({ x: canvas.width+30, y, w:t.w, h, color:t.color, label:t.label, zone:t.zone, speed: speed + Math.random()*1.8 });
+}
+
+// ── SKY: Toronto dusk gradient + warm horizon glow ──
+function drawSky() {
+  const grad = ctx.createLinearGradient(0, 0, 0, canvas.height*0.5);
+  grad.addColorStop(0,   '#08152a');
+  grad.addColorStop(0.4, '#103060');
+  grad.addColorStop(0.68,'#1e5a8a');
+  grad.addColorStop(0.84,'#b04818');
+  grad.addColorStop(1,   '#e07830');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height*0.5);
+
+  // Warm glow behind CN Tower
+  const glow = ctx.createRadialGradient(canvas.width*0.38, canvas.height*0.48, 0, canvas.width*0.38, canvas.height*0.48, canvas.width*0.32);
+  glow.addColorStop(0, 'rgba(210,100,30,0.32)');
+  glow.addColorStop(1, 'transparent');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, canvas.height*0.28, canvas.width, canvas.height*0.24);
+}
+
+// ── SKYLINE: Toronto with CN Tower, Rogers Centre dome, downtown core ──
+function drawSkyline() {
+  const baseY = canvas.height * 0.48;
+
+  // Rogers Centre dome
+  const dX = canvas.width*0.195, dW = canvas.width*0.115, dH = canvas.height*0.075;
+  ctx.fillStyle = '#14243a';
+  ctx.beginPath();
+  ctx.ellipse(dX+dW/2, baseY+2, dW/2, dH, 0, Math.PI, 0, true);
+  ctx.fill();
+  // Dome rim glow — purple like reference
+  ctx.strokeStyle = 'rgba(110,70,190,0.55)';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.ellipse(dX+dW/2, baseY+2, dW/2, dH, 0, Math.PI, 0, true);
+  ctx.stroke();
+
+  // Buildings
+  const blds = [
+    {x:.00,w:.04,h:.07},{x:.03,w:.03,h:.05},{x:.05,w:.05,h:.09},{x:.09,w:.04,h:.06},
+    {x:.12,w:.03,h:.08},{x:.14,w:.05,h:.11},{x:.27,w:.04,h:.08},{x:.30,w:.03,h:.06},
+    {x:.355,w:.04,h:.10},
+    {x:.41,w:.05,h:.17},{x:.45,w:.04,h:.13},{x:.48,w:.06,h:.20},
+    {x:.53,w:.04,h:.14},{x:.56,w:.05,h:.12},{x:.60,w:.06,h:.17},
+    {x:.65,w:.04,h:.11},{x:.68,w:.05,h:.13},{x:.72,w:.06,h:.10},
+    {x:.77,w:.04,h:.08},{x:.80,w:.05,h:.12},{x:.84,w:.04,h:.09},
+    {x:.87,w:.05,h:.07},{x:.91,w:.04,h:.09},{x:.94,w:.06,h:.06},
+  ];
+
+  blds.forEach(b => {
+    const bx=b.x*canvas.width, bw=b.w*canvas.width, bh=b.h*canvas.height;
+    ctx.fillStyle='rgba(10,20,38,0.97)';
+    ctx.fillRect(bx, baseY-bh, bw, bh+2);
+    // Windows — amber and cool white
+    for (let wx=bx+2; wx<bx+bw-2; wx+=4) {
+      for (let wy=baseY-bh+3; wy<baseY-3; wy+=6) {
+        if (Math.sin(wx*7.3+wy*3.1) > 0.08) {
+          ctx.fillStyle = Math.sin(wx+wy)>0 ? 'rgba(255,195,70,0.6)' : 'rgba(180,220,255,0.38)';
+          ctx.fillRect(wx, wy, 2, 3);
+        }
+      }
+    }
+  });
+
+  // CN Tower
+  const cnX=canvas.width*0.375, cnBW=canvas.width*0.016, cnH=canvas.height*0.37;
+  // Base shaft
+  ctx.fillStyle='#0c1c32';
+  ctx.beginPath();
+  ctx.moveTo(cnX-cnBW, baseY);
+  ctx.lineTo(cnX+cnBW, baseY);
+  ctx.lineTo(cnX+cnBW*0.28, baseY-cnH*0.7);
+  ctx.lineTo(cnX-cnBW*0.28, baseY-cnH*0.7);
+  ctx.closePath();
+  ctx.fill();
+  // Pod
+  ctx.fillStyle='#162a44';
+  ctx.fillRect(cnX-cnBW*1.9, baseY-cnH*0.52, cnBW*3.8, cnH*0.085);
+  ctx.fillRect(cnX-cnBW*1.5, baseY-cnH*0.595, cnBW*3.0, cnH*0.078);
+  // Upper spire
+  ctx.fillStyle='#0a1828';
+  ctx.beginPath();
+  ctx.moveTo(cnX-cnBW*0.28, baseY-cnH*0.7);
+  ctx.lineTo(cnX+cnBW*0.28, baseY-cnH*0.7);
+  ctx.lineTo(cnX+cnBW*0.05, baseY-cnH);
+  ctx.lineTo(cnX-cnBW*0.05, baseY-cnH);
+  ctx.closePath();
+  ctx.fill();
+  // Pink/magenta beacon tip
+  ctx.fillStyle='rgba(210,80,180,0.95)';
+  ctx.beginPath(); ctx.arc(cnX, baseY-cnH, 3.5, 0, Math.PI*2); ctx.fill();
+  const tip = ctx.createRadialGradient(cnX, baseY-cnH, 0, cnX, baseY-cnH, 22);
+  tip.addColorStop(0,'rgba(210,80,180,0.35)'); tip.addColorStop(1,'transparent');
+  ctx.fillStyle=tip; ctx.beginPath(); ctx.arc(cnX, baseY-cnH, 22, 0, Math.PI*2); ctx.fill();
+}
+
+// ── WATER ──
+function drawWater(frame) {
+  const wTop = canvas.height*0.46;
+  const wGrad = ctx.createLinearGradient(0, wTop, 0, canvas.height);
+  wGrad.addColorStop(0,'#0e3055'); wGrad.addColorStop(0.4,'#0a2240'); wGrad.addColorStop(1,'#060e1a');
+  ctx.fillStyle=wGrad;
+  ctx.fillRect(0, wTop, canvas.width, canvas.height-wTop);
+
+  // Wave lines
+  ctx.lineWidth=1.5;
+  for (let i=0; i<9; i++) {
+    const yOff = wTop+18+i*26, xOff=(frame*(1.1+i*0.09))%80;
+    ctx.strokeStyle=`rgba(30,110,180,${0.12+i*0.02})`;
+    ctx.beginPath();
+    for (let x=-xOff; x<canvas.width+80; x+=80) {
+      ctx.moveTo(x,yOff); ctx.bezierCurveTo(x+20,yOff-5,x+40,yOff+5,x+80,yOff);
+    }
+    ctx.stroke();
+  }
+
+  // Colourful city light reflections on water — like the reference image
+  const refs = [
+    {x:.25,c:'rgba(130,60,200,0.09)'},{x:.37,c:'rgba(210,80,30,0.10)'},
+    {x:.50,c:'rgba(255,180,50,0.07)'},{x:.62,c:'rgba(80,160,255,0.07)'},
+    {x:.73,c:'rgba(255,120,30,0.06)'},{x:.85,c:'rgba(60,200,120,0.05)'},
+  ];
+  refs.forEach(r => {
+    const rG = ctx.createLinearGradient(0, wTop, 0, wTop+150);
+    rG.addColorStop(0,r.c); rG.addColorStop(1,'transparent');
+    ctx.fillStyle=rG;
+    ctx.fillRect(r.x*canvas.width-25, wTop, 50, 150);
+  });
+}
+
+// ── YANKEE LADY — multi-deck white charter vessel ──
+function drawBoat(boat) {
+  const {x, y, w, h} = boat;
+  ctx.save();
+
+  // === HULL — wide flat-bottomed, dark keel stripe ===
+  // Dark keel/waterline strip
+  ctx.fillStyle='#1a2a38';
+  ctx.beginPath();
+  ctx.moveTo(x+w*0.95, y+h*0.82);
+  ctx.lineTo(x+w*0.88, y+h);
+  ctx.lineTo(x+w*0.04, y+h);
+  ctx.lineTo(x-w*0.06, y+h*0.78);
+  ctx.closePath();
+  ctx.fill();
+
+  // Main white hull
+  ctx.fillStyle='#e8eff5';
+  ctx.beginPath();
+  ctx.moveTo(x+w, y+h*0.45);
+  ctx.lineTo(x+w*0.92, y+h*0.82);
+  ctx.lineTo(x+w*0.88, y+h*0.82);
+  ctx.lineTo(x+w*0.04, y+h*0.82);
+  ctx.lineTo(x-w*0.06, y+h*0.62);
+  ctx.lineTo(x+w*0.08, y+h*0.45);
+  ctx.closePath();
+  ctx.fill();
+
+  // Hull accent line
+  ctx.strokeStyle='rgba(60,90,120,0.5)';
+  ctx.lineWidth=1.5;
+  ctx.beginPath();
+  ctx.moveTo(x+w*0.95, y+h*0.6);
+  ctx.lineTo(x-w*0.02, y+h*0.68);
+  ctx.stroke();
+
+  // === LOWER DECK — large panoramic windows ===
+  ctx.fillStyle='#d0dce8';
+  ctx.fillRect(x+w*0.07, y+h*0.22, w*0.82, h*0.24);
+
+  // Lower deck windows — large dark glass panels
+  ctx.fillStyle='rgba(15,35,65,0.75)';
+  for (let i=0; i<5; i++) {
+    ctx.fillRect(x+w*0.09+i*w*0.15, y+h*0.24, w*0.12, h*0.19);
+  }
+  // Window frames
+  ctx.strokeStyle='rgba(180,200,220,0.5)';
+  ctx.lineWidth=0.8;
+  for (let i=0; i<5; i++) {
+    ctx.strokeRect(x+w*0.09+i*w*0.15, y+h*0.24, w*0.12, h*0.19);
+  }
+
+  // === UPPER DECK — narrower superstructure ===
+  ctx.fillStyle='#dde8f0';
+  ctx.fillRect(x+w*0.12, y+h*0.05, w*0.70, h*0.18);
+
+  // Upper deck windows
+  ctx.fillStyle='rgba(20,50,90,0.65)';
+  for (let i=0; i<4; i++) {
+    ctx.fillRect(x+w*0.15+i*w*0.155, y+h*0.07, w*0.10, h*0.13);
+  }
+
+  // === BRIDGE / WHEELHOUSE ===
+  ctx.fillStyle='#eaf2f8';
+  ctx.fillRect(x+w*0.22, y, w*0.42, h*0.08);
+  // Bridge windows
+  ctx.fillStyle='rgba(20,50,90,0.55)';
+  for (let i=0; i<3; i++) {
+    ctx.fillRect(x+w*0.25+i*w*0.12, y+h*0.01, w*0.08, h*0.055);
+  }
+
+  // === RADAR/MAST on top ===
+  ctx.strokeStyle='rgba(180,195,210,0.8)';
+  ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(x+w*0.45, y); ctx.lineTo(x+w*0.45, y-h*0.18); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x+w*0.38, y-h*0.14); ctx.lineTo(x+w*0.52, y-h*0.14); ctx.stroke();
+
+  // === Yankee Lady name on hull ===
+  ctx.fillStyle='rgba(40,70,100,0.85)';
+  ctx.font=`500 ${Math.max(6,h*0.12)}px 'Barlow Condensed',sans-serif`;
+  ctx.fillText('Yankee Lady', x+w*0.1, y+h*0.76);
+
+  // === Wake ===
+  ctx.strokeStyle='rgba(255,255,255,0.22)';
+  ctx.lineWidth=2;
+  ctx.beginPath();
+  ctx.moveTo(x-w*0.06, y+h*0.7);
+  ctx.bezierCurveTo(x-w*0.35, y+h*0.75, x-w*0.65, y+h*0.88, x-w*0.9, y+h*0.82);
+  ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,0.12)';
+  ctx.lineWidth=3;
+  ctx.beginPath();
+  ctx.moveTo(x-w*0.06, y+h*0.78);
+  ctx.bezierCurveTo(x-w*0.4, y+h*0.85, x-w*0.7, y+h, x-w*1.0, y+h*0.95);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+// ── OBSTACLES ──
+function drawObstacle(obs) {
+  ctx.save();
+  const {x,y,w,h,label} = obs;
+
+  if (label==='wave') {
+    const wg = ctx.createLinearGradient(x,y,x,y+h);
+    wg.addColorStop(0,'rgba(30,120,200,0.85)'); wg.addColorStop(1,'rgba(10,60,120,0.4)');
+    ctx.fillStyle=wg;
+    ctx.beginPath();
+    ctx.moveTo(x,y+h);
+    ctx.bezierCurveTo(x+w*0.2,y,x+w*0.5,y+h*0.25,x+w*0.75,y+h*0.05);
+    ctx.bezierCurveTo(x+w*0.9,y,x+w,y+h*0.45,x+w,y+h);
+    ctx.closePath(); ctx.fill();
+    // white foam cap
+    ctx.strokeStyle='rgba(255,255,255,0.6)'; ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.moveTo(x+w*0.05,y+h*0.35);
+    ctx.bezierCurveTo(x+w*0.3,y+h*0.05,x+w*0.6,y+h*0.2,x+w*0.9,y+h*0.1);
+    ctx.stroke();
+
+  } else if (label==='tanker') {
+    // Dark commercial vessel
+    ctx.fillStyle='#4a5a68';
+    ctx.beginPath();
+    ctx.moveTo(x+w,y+h*0.5); ctx.lineTo(x+w*0.94,y+h); ctx.lineTo(x,y+h); ctx.lineTo(x-w*0.04,y+h*0.65); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#3a4a58';
+    ctx.fillRect(x+w*0.1,y+h*0.1,w*0.6,h*0.42);
+    ctx.fillStyle='#2a3848';
+    ctx.fillRect(x+w*0.55,y-h*0.15,w*0.1,h*0.28);
+    ctx.fillRect(x+w*0.35,y+h*0.05,w*0.08,h*0.08);
+    // Warning light
+    ctx.fillStyle='rgba(255,100,0,0.8)';
+    ctx.beginPath(); ctx.arc(x+w*0.55,y-h*0.15,3,0,Math.PI*2); ctx.fill();
+
+  } else if (label==='debris') {
+    ctx.fillStyle='rgba(120,90,30,0.88)';
+    ctx.beginPath();
+    ctx.moveTo(x+w*0.5,y); ctx.lineTo(x+w,y+h*0.35); ctx.lineTo(x+w*0.85,y+h);
+    ctx.lineTo(x+w*0.15,y+h); ctx.lineTo(x,y+h*0.5); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle='rgba(180,140,50,0.5)'; ctx.lineWidth=1;
+    ctx.stroke();
+
+  } else if (label==='buoy') {
+    // Striped red/white buoy
+    ctx.fillStyle='#e8192c';
+    ctx.beginPath(); ctx.arc(x+w/2,y+h/2,Math.min(w,h)/2,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='white';
+    ctx.beginPath(); ctx.arc(x+w/2,y+h/2,Math.min(w,h)/4,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#e8192c';
+    ctx.beginPath(); ctx.arc(x+w/2,y+h/2,Math.min(w,h)/8,0,Math.PI*2); ctx.fill();
+    // Pole
+    ctx.strokeStyle='rgba(200,200,200,0.7)'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(x+w/2,y); ctx.lineTo(x+w/2,y-h*0.5); ctx.stroke();
+
+  } else if (label==='bird') {
+    // Seagull/bird flock — V shape, sky zone obstacle
+    ctx.strokeStyle='rgba(200,220,240,0.85)'; ctx.lineWidth=2;
+    ctx.lineCap='round';
+    // Two wing V shapes for a flock look
+    for (let b=0; b<3; b++) {
+      const bx=x+b*w*0.3, by=y+h*0.3+(b%2)*h*0.25;
+      ctx.beginPath();
+      ctx.moveTo(bx, by+h*0.2);
+      ctx.quadraticCurveTo(bx+w*0.08, by, bx+w*0.16, by+h*0.2);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+function checkCollision(boat, obs) {
+  const pad=7;
+  return (boat.x+pad < obs.x+obs.w && boat.x+boat.w-pad > obs.x && boat.y+pad < obs.y+obs.h && boat.y+boat.h-pad > obs.y);
+}
+
+function gameLoop() {
+  if (!gameRunning) return;
+  frameCount++;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  drawSky(); drawSkyline(); drawWater(frameCount);
+
+  // Physics
+  if (pressing) { boat.vy += boat.lift*0.24; if (boat.vy<boat.lift) boat.vy=boat.lift; }
+  else { boat.vy += boat.gravity; }
+  boat.y += boat.vy;
+
+  // Boundaries — full screen range
+  const minY=canvas.height*0.02, maxY=canvas.height*0.85-boat.h;
+  if (boat.y<minY){ boat.y=minY; boat.vy=0; }
+  if (boat.y>maxY){ boat.y=maxY; boat.vy=0; }
+
+  speed = 3.2 + frameCount*0.003;
+  const spawnInt = Math.max(50, 108 - frameCount*0.07);
+  if (frameCount-lastObstacle > spawnInt) { spawnObstacle(); lastObstacle=frameCount; }
+
+  obstacles = obstacles.filter(o=>o.x+o.w>-30);
+  for (const obs of obstacles) {
+    obs.x -= obs.speed;
+    drawObstacle(obs);
+    if (checkCollision(boat, obs)) { gameOver(); return; }
+  }
+
+  drawBoat(boat);
+  score = Math.floor(frameCount*0.8);
+  document.getElementById('hud-score').textContent = score.toLocaleString();
+  animId = requestAnimationFrame(gameLoop);
+}
+
+function startGame() {
+  showScreen('game-screen');
+  if (animId) cancelAnimationFrame(animId);
+  initGame(); gameRunning=true;
+  animId = requestAnimationFrame(gameLoop);
+}
+
+function gameOver() {
+  gameRunning=false;
+  if (animId) cancelAnimationFrame(animId);
+  document.getElementById('final-score').textContent = score.toLocaleString();
+  document.getElementById('player-name').value='';
+  showScreen('gameover-screen');
+}
+
+canvas.addEventListener('touchstart', e=>{ e.preventDefault(); pressing=true; }, {passive:false});
+canvas.addEventListener('touchend',   e=>{ e.preventDefault(); pressing=false; }, {passive:false});
+canvas.addEventListener('mousedown', ()=>pressing=true);
+canvas.addEventListener('mouseup',   ()=>pressing=false);
+window.addEventListener('resize', ()=>{ if(gameRunning){ canvas.width=window.innerWidth; canvas.height=window.innerHeight; } });
+</script>
+</body>
+</html>
